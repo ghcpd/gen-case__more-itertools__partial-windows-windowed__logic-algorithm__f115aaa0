@@ -1064,12 +1064,14 @@ def windowed(seq, n, fillvalue=None, step=1, partial_windows=True):
     # Fast path: when partial windows are excluded and step is 1, delegate
     # to the deque-based sliding window from recipes.
     if not partial_windows and step == 1:
-        return _sliding_window_deque(seq, n)
+        yield from _sliding_window_deque(seq, n)
+        return
 
     # Fast path: when partial windows are excluded and step > 1, use
     # the stepped deque-based sliding window.
     if not partial_windows and step > 1:
-        return _sliding_window_deque(seq, n, step=step)
+        yield from _sliding_window_deque(seq, n, step=step)
+        return
 
     iterator = iter(seq)
 
@@ -1084,14 +1086,25 @@ def windowed(seq, n, fillvalue=None, step=1, partial_windows=True):
         return
     yield tuple(window)
 
-    # Create the filler for the next windows. The padding ensures
-    # we have just enough elements to fill the last window.
-    padding = (fillvalue,) * (n if step >= n else step - 1)
-    filler = map(window.append, chain(iterator, padding))
+    # Pad enough to fill the last partial window, but stop once a full step
+    # contains only padding so we never yield an all-fillvalue window.
+    filler = chain(iterator, repeat(_marker, n - 1))
 
     # Generate the rest of the windows
-    for _ in islice(filler, step - 1, None, step):
-        yield tuple(window)
+    for chunk in batched(filler, step):
+        if len(chunk) < step:
+            break
+
+        saw_data = False
+        for item in chunk:
+            if item is _marker:
+                window.append(fillvalue)
+            else:
+                window.append(item)
+                saw_data = True
+
+        if saw_data:
+            yield tuple(window)
 
 
 def substrings(iterable):
@@ -3436,7 +3449,7 @@ def replace(iterable, pred, substitutes, count=None, window_size=1):
     # Add padding such that the number of windows matches the length of the
     # iterable
     it = chain(iterable, repeat(_marker, window_size - 1))
-    windows = windowed(it, window_size)
+    windows = windowed(it, window_size, partial_windows=False)
 
     n = 0
     for w in windows:
