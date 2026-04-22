@@ -1,0 +1,50 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: more-itertools/more-itertools
+- Local repo: /tmp/bugbash_gen-case__more-itertools__partial-windows-windowed__logic-algorithm__f115aaa0_goldeneye_lgonxdfs/repo  (read & edit files here)
+- Docker container: bugbash-9849e434  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Sliding window returns extra trailing windows after upgrading to latest version
+
+Hi, I just updated more-itertools to the latest version and I'm seeing unexpected behavior with the sliding window utility. When I iterate over a sequence using a window, I'm getting extra windows at the end that are completely filled with None values (or whatever the fill value is). These phantom windows weren't there before the update.
+
+For example, if I have a list like `[1, 2, 3, 4, 5]` and I use a window of size 1, I used to get exactly 5 windows — one for each element. Now I'm getting 6 windows, and the last one is just `(None,)`. It's like the library is generating one extra window beyond the end of my data.
+
+I also noticed it happens when I use larger step sizes. Like if I window over `[1, 2]` with a window size of 2 and a step of 2, I used to get just `[(1, 2)]` but now I get an extra window of `(None, None)` tacked on at the end.
+
+This is breaking my data pipeline because I process each window downstream and the extra ghost windows with None values are causing issues — they get interpreted as missing data points and throw off my aggregation results. I had to add a manual filter to strip out windows that are all None, which is a pretty ugly workaround.
+
+I'm on Python 3.10 on Ubuntu 22.04. I tried on Python 3.11 too and same problem. I wonder if maybe something changed in how itertools works between Python versions that's causing this? Or maybe a dependency got updated?
+
+This seems like a regression — everything was working fine before the update. Happy to provide more details if needed.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-9849e434 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__more-itertools__partial-windows-windowed__logic-algorithm__f115aaa0_goldeneye_lgonxdfs/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-9849e434 bash -c "cd /repo && python3 -m pytest tests/test_more.py::ReplaceTests::test_basic tests/test_more.py::ReplaceTests::test_count tests/test_more.py::ReplaceTests::test_iterable_substitutes tests/test_more.py::WindowedTests::test_basic tests/test_more.py::WindowedTests::test_step -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__more-itertools__partial-windows-windowed__logic-algorithm__f115aaa0_goldeneye_lgonxdfs/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__more-itertools__partial-windows-windowed__logic-algorithm__f115aaa0_goldeneye_lgonxdfs/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-9849e434 bash -c "cd /repo && python3 -m pytest tests/test_more.py::ReplaceTests::test_basic tests/test_more.py::ReplaceTests::test_count tests/test_more.py::ReplaceTests::test_iterable_substitutes tests/test_more.py::WindowedTests::test_basic tests/test_more.py::WindowedTests::test_step -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__more-itertools__partial-windows-windowed__logic-algorithm__f115aaa0_goldeneye_lgonxdfs/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
